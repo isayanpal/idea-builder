@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent } from "react";
 import { api, errorMessage } from "@/lib/client-api";
-import { formatBytes, formatDate, typeFromFileName } from "@/lib/scan";
+import { formatBytes, typeFromFileName } from "@/lib/scan";
 import { MAX_VERSIONS_PER_FILE, type FileMeta, type VersionMeta } from "@/lib/types";
+import { LocalDate } from "./local-date";
 
 interface SaveResult {
   unchanged: boolean;
@@ -107,7 +108,7 @@ export function FileToolbar({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2">
         <p className="min-w-0 flex-1 truncate text-xs text-mut">
           <span className="font-medium text-ink">{file.name}</span>
-          {" - "}v{file.currentVersion} - {formatBytes(file.size)} - updated {formatDate(file.updatedAt)}
+          {" - "}v{file.currentVersion} - {formatBytes(file.size)} - updated <LocalDate ms={file.updatedAt} />
         </p>
 
         <input
@@ -156,7 +157,7 @@ export function FileToolbar({
                         </span>
                         <span className="text-xs text-mut">{formatBytes(v.size)}</span>
                       </span>
-                      <span className="block text-xs text-mut">{formatDate(v.createdAt)}</span>
+                      <span className="block text-xs text-mut"><LocalDate ms={v.createdAt} /></span>
                       {v.note && <span className="block truncate text-xs">{v.note}</span>}
                     </Link>
                     {!isCurrent && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -25,6 +25,14 @@ interface DialogState {
 interface LibraryContextValue {
   ideas: Idea[];
   username: string;
+  /** Search text, shared by the sidebar and the home grid. */
+  query: string;
+  setQuery: (query: string) => void;
+  /** `ideas` narrowed by `query` (title or tag). */
+  visibleIdeas: Idea[];
+  /** Page of the home grid last shown, so "Back to all ideas" returns to it. */
+  gridPage: number;
+  setGridPage: (page: number) => void;
   /** Opens the upload dialog. Pass files to pre-fill it, or nothing for an empty picker. */
   openUpload: (files?: File[], defaultIdeaId?: string | null) => Promise<void>;
 }
@@ -51,8 +59,30 @@ export function LibraryProvider({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [query, setQueryState] = useState("");
+  const [gridPage, setGridPage] = useState(1);
+
+  const setQuery = useCallback(
+    (next: string) => {
+      setQueryState(next);
+      // A new search starts from the first page of the home grid.
+      if (window.location.pathname === "/ideas" && window.location.search !== "") {
+        router.replace("/ideas");
+      }
+    },
+    [router],
+  );
+
+  const visibleIdeas = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return ideas;
+    return ideas.filter(
+      (i) => i.title.toLowerCase().includes(q) || i.tags.some((t) => t.toLowerCase().includes(q)),
+    );
+  }, [ideas, query]);
 
   const openUpload = useCallback(
     async (files: File[] = [], defaultIdeaId: string | null = null) => {
@@ -103,8 +133,8 @@ export function LibraryProvider({
   }, [openUpload]);
 
   const value = useMemo(
-    () => ({ ideas, username, openUpload }),
-    [ideas, username, openUpload],
+    () => ({ ideas, username, query, setQuery, visibleIdeas, gridPage, setGridPage, openUpload }),
+    [ideas, username, query, setQuery, visibleIdeas, gridPage, openUpload],
   );
 
   return (

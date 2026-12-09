@@ -13,8 +13,9 @@ interface AttemptDoc {
 }
 
 /**
- * Keyed by IP plus username, so an attacker cannot lock the real owner out
- * from a different IP. Serverless has no shared memory, so state lives in Firestore.
+ * Keyed by IP plus username (or a bucket name such as "signup"), so an attacker
+ * cannot lock a real user out from a different IP. Serverless has no shared
+ * memory, so state lives in Firestore.
  */
 function attemptRef(ip: string, username: string) {
   const id = createHash("sha256").update(`${ip}|${username}`).digest("hex");
@@ -29,7 +30,7 @@ export async function assertNotLocked(ip: string, username: string): Promise<voi
     throw new HttpError(
       429,
       "TOO_MANY_ATTEMPTS",
-      `Too many failed attempts. Try again in ${minutes} min`,
+      `Too many attempts. Try again in ${minutes} min`,
     );
   }
 }

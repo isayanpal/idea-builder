@@ -6,7 +6,6 @@ export function savePref(name: string, value: string): void {
   document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax`;
 }
 
-export const SIDEBAR_COOKIE = "ib_sidebar";
 export const OUTLINE_COOKIE = "ib_outline";
 export const THEME_COOKIE = "ib_theme";
 export type Theme = "light" | "dark";

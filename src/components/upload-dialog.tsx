@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type ChangeEvent } from "react";
 import { api, errorMessage } from "@/lib/client-api";
 import { readFiles, type PickedFile, type RejectedFile } from "@/lib/read-files";
 import { formatBytes } from "@/lib/scan";
 import { IDEA_STATUSES, type FileMeta, type Idea, type IdeaStatus } from "@/lib/types";
 import { useLibrary } from "./library-context";
+import { Spinner } from "./spinner";
 
 function parseTags(raw: string): string[] {
   return raw
@@ -45,6 +46,9 @@ export function UploadDialog({ initialPicked, initialRejected, defaultIdeaId, on
   const [ideaId, setIdeaId] = useState(startIdeaId);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
+  const [navigating, startNavigation] = useTransition();
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [existing, setExisting] = useState<{ ideaId: string; files: FileMeta[] } | null>(null);
   const createdIdeaId = useRef<string | null>(null);
@@ -56,6 +60,11 @@ export function UploadDialog({ initialPicked, initialRejected, defaultIdeaId, on
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [busy, onClose]);
+
+  // Stay open, still showing the loader, until the new page has finished loading.
+  useEffect(() => {
+    if (submitted && !navigating) onClose();
+  }, [submitted, navigating, onClose]);
 
   // Load the target idea's files so each upload can say "update" or "add".
   useEffect(() => {
@@ -97,6 +106,7 @@ export function UploadDialog({ initialPicked, initialRejected, defaultIdeaId, on
 
       if (mode === "new") {
         if (!createdIdeaId.current) {
+          setProgress("Creating idea");
           const res = await api<{ idea: Idea }>("/api/ideas", "POST", {
             title: title.trim(),
             tags: parseTags(tags),
@@ -109,7 +119,10 @@ export function UploadDialog({ initialPicked, initialRejected, defaultIdeaId, on
       }
 
       let lastFileId: string | null = null;
-      for (const p of picked) {
+      for (const [i, p] of picked.entries()) {
+        setProgress(
+          picked.length > 1 ? `Saving ${p.name} (${i + 1} of ${picked.length})` : `Saving ${p.name}`,
+        );
         const match = knownFiles.find((f) => f.name === p.name);
         if (match) {
           await api(`/api/ideas/${targetId}/files/${match.id}`, "PUT", { content: p.content, note });
@@ -124,9 +137,12 @@ export function UploadDialog({ initialPicked, initialRejected, defaultIdeaId, on
         }
       }
 
-      router.push(`/ideas/${targetId}${lastFileId ? `?file=${lastFileId}` : ""}`);
-      router.refresh();
-      onClose();
+      setProgress("Opening your file");
+      setSubmitted(true);
+      startNavigation(() => {
+        router.push(`/ideas/${targetId}${lastFileId ? `?file=${lastFileId}` : ""}`);
+        router.refresh();
+      });
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -150,8 +166,21 @@ export function UploadDialog({ initialPicked, initialRejected, defaultIdeaId, on
         role="dialog"
         aria-modal="true"
         aria-label="Add files"
-        className="flex max-h-[90dvh] w-full max-w-xl flex-col rounded-xl border border-line bg-panel"
+        aria-busy={busy}
+        className="relative flex max-h-[90dvh] w-full max-w-xl flex-col rounded-xl border border-line bg-panel"
       >
+        {busy && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-panel/90 px-6 text-center backdrop-blur-sm"
+          >
+            <span className="text-acc">
+              <Spinner size={28} />
+            </span>
+            <span className="max-w-full truncate text-mut">{progress}</span>
+          </div>
+        )}
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
           <h2 className="text-base font-semibold">Add to your vault</h2>
           <button className="btn h-8 w-8 p-0" onClick={onClose} disabled={busy} aria-label="Close">
@@ -341,7 +370,16 @@ export function UploadDialog({ initialPicked, initialRejected, defaultIdeaId, on
             Cancel
           </button>
           <button className="btn btn-primary" onClick={submit} disabled={!canSubmit}>
-            {busy ? "Saving" : mode === "new" ? "Create idea" : "Save"}
+            {busy ? (
+              <>
+                <Spinner size={14} />
+                Saving
+              </>
+            ) : mode === "new" ? (
+              "Create idea"
+            ) : (
+              "Save"
+            )}
           </button>
         </div>
       </div>

@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { SIDEBAR_COOKIE, savePref } from "@/lib/ui-prefs";
 import { PanelIcon } from "./icons";
 
 interface ShellValue {
@@ -36,9 +35,7 @@ export function AppShell({
     () => ({
       collapsed,
       toggle() {
-        const next = !collapsed;
-        setCollapsed(next);
-        savePref(SIDEBAR_COOKIE, next ? "collapsed" : "open");
+        setCollapsed(!collapsed);
       },
     }),
     [collapsed],

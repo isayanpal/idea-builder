@@ -10,7 +10,7 @@ Every idea is a folder that can hold many files and keeps a version history.
 - HTML renders in a sandboxed frame, so flow diagrams and animations from Claude or ChatGPT artifacts just work.
 - Markdown renders with tables, task lists, code highlighting and Mermaid diagrams.
 - Update a file in place. The old content stays in a version history you can view or restore.
-- One account, username and password only. Nobody else can read anything.
+- Open signup with username and password. Each account only sees its own ideas.
 - Quick view: look at a file without logging in. It stays in the browser tab and is never uploaded.
 
 ## Stack
@@ -23,7 +23,6 @@ Every idea is a folder that can hold many files and keeps a version history.
 
 ```
 users/{username}                              passwordHash
-meta/setup                                    exists once the first account is made
 loginAttempts/{hash}                          failed login counters
 ideas/{ideaId}                                ownerId, title, tags, status, timestamps
 ideas/{ideaId}/files/{fileId}                 name, type, currentVersion, size, hash
@@ -42,7 +41,8 @@ Uploading a file identical to the current version changes nothing.
 - Every data route checks the session cookie and the owner of the record.
 - The session cookie is `httpOnly`, `Secure` in production and `SameSite=Strict`.
 - Mutating routes also check that the `Origin` header matches the host.
-- Signup works only once. It needs `SETUP_TOKEN` from the server environment and then closes for good.
+- Signup is open to anyone and limited to 5 attempts per IP per 15 minutes.
+- Usernames are unique and case-insensitive. Passwords need 6+ characters and are stored as bcrypt hashes.
 - Login locks for 15 minutes after 5 failures, per IP and username.
 - Uploaded HTML runs in `<iframe sandbox="allow-scripts ...">` without `allow-same-origin`.
   It cannot read the app's cookies, storage or API.
@@ -88,12 +88,11 @@ The free Spark plan is enough. Do not enable Cloud Storage, because it needs a p
 cp .env.example .env.local
 ```
 
-Fill in `.env.local`:
+Fill in `.env.local` (two values):
 
 - `FIREBASE_SERVICE_ACCOUNT`: the downloaded JSON, minified to one line and wrapped in single quotes.
   `jq -c . path/to/key.json` prints it in that form.
 - `SESSION_SECRET`: output of `openssl rand -base64 48`.
-- `SETUP_TOKEN`: output of `openssl rand -base64 24`.
 
 Delete the downloaded JSON file after copying it.
 Never commit `.env.local`.
@@ -106,16 +105,15 @@ npm run dev
 ```
 
 Open `http://localhost:3000`.
-On first run the login page asks for the setup token, a username and a password of at least 12 characters.
-After that it is a normal login page.
+On the login page choose "Create an account", then pick a username and a password of at least 6 characters.
 
 ### 4. Deploy to Vercel
 
 1. Import this repository in Vercel.
-2. Add the same three environment variables in Project Settings.
+2. Add the same two environment variables in Project Settings.
 3. Deploy.
 
-If you set up the account locally against the same Firebase project, production already has it.
+Accounts made locally against the same Firebase project already exist in production.
 
 ## Scripts
 

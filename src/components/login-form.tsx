@@ -4,15 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api, errorMessage } from "@/lib/client-api";
+import { MIN_PASSWORD_LENGTH } from "@/lib/types";
 import { IsoBackdrop } from "./iso-backdrop";
 import { ThemeToggle } from "./theme-provider";
 
-export function LoginForm({ mode }: { mode: "login" | "setup" | "unconfigured" }) {
+export function LoginForm({ unconfigured }: { unconfigured: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isSetup = mode === "setup";
-  const unconfigured = mode === "unconfigured";
+  const [isSignup, setIsSignup] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -20,10 +20,9 @@ export function LoginForm({ mode }: { mode: "login" | "setup" | "unconfigured" }
     setBusy(true);
     setError(null);
     try {
-      await api(isSetup ? "/api/auth/signup" : "/api/auth/login", "POST", {
+      await api(isSignup ? "/api/auth/signup" : "/api/auth/login", "POST", {
         username: form.get("username"),
         password: form.get("password"),
-        ...(isSetup ? { setupToken: form.get("setupToken") } : {}),
       });
       router.replace("/ideas");
       router.refresh();
@@ -46,31 +45,14 @@ export function LoginForm({ mode }: { mode: "login" | "setup" | "unconfigured" }
           <p className="mt-1 text-mut">
             {unconfigured
               ? "Accounts are not set up on this server yet."
-              : isSetup
-                ? "First run. Create the one account for this vault."
+              : isSignup
+                ? "Create an account to start your own vault."
                 : "Log in to your vault."}
           </p>
         </div>
 
         {!unconfigured && (
           <>
-            {isSetup && (
-              <div>
-                <label className="label" htmlFor="setupToken">
-                  Setup token
-                </label>
-                <input
-                  id="setupToken"
-                  name="setupToken"
-                  type="password"
-                  required
-                  autoComplete="off"
-                  className="input"
-                />
-                <p className="mt-1 text-xs text-mut">The SETUP_TOKEN value from your environment.</p>
-              </div>
-            )}
-
             <div>
               <label className="label" htmlFor="username">
                 Username
@@ -96,11 +78,11 @@ export function LoginForm({ mode }: { mode: "login" | "setup" | "unconfigured" }
                 name="password"
                 type="password"
                 required
-                minLength={isSetup ? 12 : 1}
-                autoComplete={isSetup ? "new-password" : "current-password"}
+                minLength={isSignup ? MIN_PASSWORD_LENGTH : 1}
+                autoComplete={isSignup ? "new-password" : "current-password"}
                 className="input"
               />
-              {isSetup && <p className="mt-1 text-xs text-mut">At least 12 characters.</p>}
+              {isSignup && <p className="mt-1 text-xs text-mut">At least {MIN_PASSWORD_LENGTH} characters.</p>}
             </div>
 
             {error && (
@@ -110,7 +92,7 @@ export function LoginForm({ mode }: { mode: "login" | "setup" | "unconfigured" }
             )}
 
             <button type="submit" disabled={busy} className="btn btn-primary w-full">
-              {busy ? "Please wait" : isSetup ? "Create account" : "Log in"}
+              {busy ? "Please wait" : isSignup ? "Create account" : "Log in"}
             </button>
           </>
         )}
@@ -126,6 +108,17 @@ export function LoginForm({ mode }: { mode: "login" | "setup" | "unconfigured" }
           </div>
         ) : (
           <p className="text-center text-xs text-mut">
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignup((v) => !v);
+                setError(null);
+              }}
+              className="underline underline-offset-2 hover:text-ink"
+            >
+              {isSignup ? "Have an account? Log in" : "New here? Create an account"}
+            </button>
+            {" · "}
             <Link href="/" className="underline underline-offset-2 hover:text-ink">
               Back to start
             </Link>

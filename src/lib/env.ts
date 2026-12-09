@@ -5,8 +5,6 @@ const schema = z.object({
   FIREBASE_SERVICE_ACCOUNT: z.string().min(1),
   /** Secret used to sign session cookies. At least 32 characters. */
   SESSION_SECRET: z.string().min(32),
-  /** One-time token required to create the first (and only) account. */
-  SETUP_TOKEN: z.string().min(16),
 });
 
 export type Env = z.infer<typeof schema>;

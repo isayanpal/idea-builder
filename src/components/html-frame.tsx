@@ -1,8 +1,18 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type Ref } from "react";
 import { parseFrameOutline, prefersReducedMotion, type OutlineItem } from "@/lib/outline";
+import { LoaderPane } from "./spinner";
 import type { ViewerHandle } from "./viewer-handle";
+
+/** Hide the loader even if the page never finishes loading (for example, a hung external script). */
+const LOADER_TIMEOUT_MS = 20_000;
+
+const noSubscribe = () => () => {};
+/** False while rendering on the server and during hydration, true afterwards in the browser. */
+function useIsClient(): boolean {
+  return useSyncExternalStore(noSubscribe, () => true, () => false);
+}
 
 /**
  * Runs inside the sandboxed frame.
@@ -129,6 +139,15 @@ export function HtmlFrame({
 }) {
   const doc = useMemo(() => withBridge(html), [html]);
   const frame = useRef<HTMLIFrameElement>(null);
+  // The frame is only mounted in the browser. A frame sent in the server HTML can finish
+  // loading before React attaches onLoad, which would leave the loader up forever.
+  const mounted = useIsClient();
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setLoaded(true), LOADER_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   useImperativeHandle(
     ref,
@@ -158,13 +177,19 @@ export function HtmlFrame({
   }, [onOutline, onActive]);
 
   return (
-    <iframe
-      ref={frame}
-      title={title}
-      srcDoc={doc}
-      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-      referrerPolicy="no-referrer"
-      className="block h-full w-full border-0 bg-white"
-    />
+    <div className="relative h-full w-full">
+      {mounted && (
+        <iframe
+          ref={frame}
+          title={title}
+          srcDoc={doc}
+          sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="no-referrer"
+          onLoad={() => setLoaded(true)}
+          className="block h-full w-full border-0 bg-white"
+        />
+      )}
+      {!loaded && <LoaderPane label="Rendering HTML" />}
+    </div>
   );
 }

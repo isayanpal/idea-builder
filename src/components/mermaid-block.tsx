@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { Spinner } from "./spinner";
 import { useTheme } from "./theme-provider";
 
 const MERMAID_THEMES = {
@@ -74,7 +75,12 @@ export function MermaidBlock({ chart }: { chart: string }) {
   }
 
   if (!current?.svg) {
-    return <div className="mermaid-block text-mut">Rendering diagram</div>;
+    return (
+      <div role="status" className="mermaid-block items-center gap-2 text-mut">
+        <Spinner size={14} />
+        Rendering diagram
+      </div>
+    );
   }
 
   return <div className="mermaid-block" dangerouslySetInnerHTML={{ __html: current.svg }} />;

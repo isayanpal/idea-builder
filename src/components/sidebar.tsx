@@ -2,32 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
 import { api } from "@/lib/client-api";
+import { STATUS_DOT } from "@/lib/status-style";
 import { useLibrary } from "./library-context";
 import { SidebarFrame } from "./sidebar-frame";
 
-const STATUS_DOT: Record<string, string> = {
-  idea: "bg-mut",
-  planning: "bg-info",
-  building: "bg-acc",
-  shipped: "bg-ok",
-  archived: "bg-line",
-};
-
 export function Sidebar() {
-  const { ideas, username, openUpload } = useLibrary();
+  const { ideas, username, query, setQuery, visibleIdeas: visible, openUpload } = useLibrary();
   const pathname = usePathname();
   const router = useRouter();
-  const [query, setQuery] = useState("");
-
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return ideas;
-    return ideas.filter(
-      (i) => i.title.toLowerCase().includes(q) || i.tags.some((t) => t.toLowerCase().includes(q)),
-    );
-  }, [ideas, query]);
 
   async function logout() {
     await api("/api/auth/logout", "POST");

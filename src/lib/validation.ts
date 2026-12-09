@@ -1,16 +1,20 @@
 import { z } from "zod";
-import { IDEA_STATUSES, MAX_UPLOAD_CHARS } from "./types";
+import { IDEA_STATUSES, MAX_UPLOAD_CHARS, MIN_PASSWORD_LENGTH } from "./types";
 
 export const usernameSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .regex(/^[a-z0-9_.-]{3,32}$/, "Use 3-32 letters, numbers, dot, dash or underscore");
+  // Starts and ends with a letter or number: Firestore rejects document IDs like "__x__".
+  .regex(
+    /^[a-z0-9][a-z0-9_.-]{1,30}[a-z0-9]$/,
+    "Use 3-32 letters, numbers, dot, dash or underscore. Start and end with a letter or number",
+  );
 
 /** bcrypt ignores everything past 72 bytes, so reject longer passwords. */
 export const passwordSchema = z
   .string()
-  .min(12, "Use at least 12 characters")
+  .min(MIN_PASSWORD_LENGTH, `Use at least ${MIN_PASSWORD_LENGTH} characters`)
   .refine((p) => new TextEncoder().encode(p).length <= 72, "Use at most 72 bytes");
 
 export const loginSchema = z.object({
@@ -19,7 +23,6 @@ export const loginSchema = z.object({
 });
 
 export const signupSchema = z.object({
-  setupToken: z.string().min(1).max(200),
   username: usernameSchema,
   password: passwordSchema,
 });

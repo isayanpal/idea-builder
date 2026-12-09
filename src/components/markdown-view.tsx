@@ -1,7 +1,7 @@
 "use client";
 
 import type { Element } from "hast";
-import { memo, useImperativeHandle, useRef, type Ref } from "react";
+import { memo, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import rehypeSanitize from "rehype-sanitize";
@@ -9,6 +9,7 @@ import remarkGfm from "remark-gfm";
 import { OUTLINE_SELECTOR, prefersReducedMotion } from "@/lib/outline";
 import { splitFrontmatter } from "@/lib/scan";
 import { MermaidBlock } from "./mermaid-block";
+import { LoaderPane } from "./spinner";
 import type { ViewerHandle } from "./viewer-handle";
 
 function textOf(node: Element): string {
@@ -55,6 +56,12 @@ export const MarkdownView = memo(function MarkdownView({ source }: { source: str
   );
 });
 
+/**
+ * Rendering a big file blocks the page for a moment. Above this size the loader is painted
+ * first and the render starts on the next frame. Smaller files render at once, with no flash.
+ */
+const DEFERRED_RENDER_CHARS = 60_000;
+
 /** Scrolling container for a Markdown file. Reports the reading position and scrolls to headings. */
 export function MarkdownPane({
   source,
@@ -66,6 +73,21 @@ export function MarkdownPane({
   onActive: (index: number) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const deferred = source.length > DEFERRED_RENDER_CHARS;
+  const [rendered, setRendered] = useState(!deferred);
+
+  useEffect(() => {
+    if (!deferred) return;
+    // Two frames: the first paints the loader, the second starts the heavy render.
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => setRendered(true));
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
+  }, [deferred]);
 
   useImperativeHandle(
     ref,
@@ -96,8 +118,11 @@ export function MarkdownPane({
   }
 
   return (
-    <div ref={box} onScroll={onScroll} className="h-full overflow-y-auto">
-      <MarkdownView source={source} />
+    <div className="relative h-full">
+      <div ref={box} onScroll={onScroll} className="h-full overflow-y-auto">
+        {rendered && <MarkdownView source={source} />}
+      </div>
+      {!rendered && <LoaderPane label="Rendering Markdown" />}
     </div>
   );
 }

@@ -10,11 +10,17 @@ describe("usernameSchema", () => {
     expect(usernameSchema.safeParse("a b c").success).toBe(false);
     expect(usernameSchema.safeParse("../x").success).toBe(false);
   });
+  it("rejects names Firestore cannot use as document IDs", () => {
+    expect(usernameSchema.safeParse("__abc__").success).toBe(false);
+    expect(usernameSchema.safeParse("...").success).toBe(false);
+    expect(usernameSchema.safeParse("a_b.c-d").success).toBe(true);
+  });
 });
 
 describe("passwordSchema", () => {
-  it("needs 12+ characters", () => {
+  it("needs 6+ characters", () => {
     expect(passwordSchema.safeParse("short").success).toBe(false);
+    expect(passwordSchema.safeParse("sixsix").success).toBe(true);
     expect(passwordSchema.safeParse("long-enough-pass").success).toBe(true);
   });
   it("rejects more than 72 bytes, which bcrypt would silently truncate", () => {

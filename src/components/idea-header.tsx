@@ -1,13 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api, errorMessage } from "@/lib/client-api";
+import { pageHref } from "@/lib/pagination";
+import { ArrowLeftIcon } from "./icons";
+import { useLibrary } from "./library-context";
 import { ThemeToggle } from "./theme-provider";
 import { IDEA_STATUSES, type Idea, type IdeaStatus } from "@/lib/types";
 
 export function IdeaHeader({ idea }: { idea: Idea }) {
   const router = useRouter();
+  const { gridPage } = useLibrary();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,15 +110,26 @@ export function IdeaHeader({ idea }: { idea: Idea }) {
 
   return (
     <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-3">
-      <div className="min-w-0">
-        <h1 className="truncate text-lg font-semibold">{idea.title}</h1>
-        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-          <span className="pill">{idea.status}</span>
-          {idea.tags.map((t) => (
-            <span key={t} className="pill">
-              {t}
-            </span>
-          ))}
+      <div className="flex min-w-0 items-start gap-3">
+        <Link
+          href={pageHref(gridPage)}
+          className="btn h-8 shrink-0 px-2.5"
+          aria-label="Back to all ideas"
+          title="Back to all ideas"
+        >
+          <ArrowLeftIcon />
+          <span className="hidden sm:inline">All ideas</span>
+        </Link>
+        <div className="min-w-0">
+          <h1 className="truncate text-lg font-semibold">{idea.title}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <span className="pill">{idea.status}</span>
+            {idea.tags.map((t) => (
+              <span key={t} className="pill">
+                {t}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
