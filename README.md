@@ -91,6 +91,7 @@ On the login page choose "Create an account", then pick a username and a passwor
 
 1. Import this repository in Vercel.
 2. Add the same two environment variables in Project Settings.
+   Paste the Firebase JSON without the surrounding single quotes. Those belong only in `.env.local`.
 3. Deploy.
 
 Accounts made locally against the same Firebase project already exist in production.

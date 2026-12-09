@@ -9,6 +9,22 @@ const schema = z.object({
 
 export type Env = z.infer<typeof schema>;
 
+/**
+ * Parses the Firebase service account JSON. `.env` files wrap it in single quotes,
+ * and those are easy to paste into Vercel by mistake, so one pair is stripped.
+ */
+export function parseServiceAccount(raw: string): Record<string, unknown> {
+  let text = raw.trim();
+  if (text.length >= 2 && text.startsWith("'") && text.endsWith("'")) text = text.slice(1, -1);
+  try {
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    throw new Error(
+      "FIREBASE_SERVICE_ACCOUNT is not valid JSON. Paste the key file as one line, without surrounding quotes.",
+    );
+  }
+}
+
 let cached: Env | undefined;
 
 /** True when a Firebase service account is present. Without one, the login page says accounts are not set up yet. */
