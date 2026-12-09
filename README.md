@@ -35,26 +35,6 @@ Nothing is deleted automatically: at the limit you delete an old version in Hist
 The current version cannot be deleted.
 Uploading a file identical to the current version changes nothing.
 
-## Security model
-
-- The browser never talks to Firestore. Firestore rules deny all client access (`firestore.rules`).
-- Every data route checks the session cookie and the owner of the record.
-- The session cookie is `httpOnly`, `Secure` in production and `SameSite=Strict`.
-- Mutating routes also check that the `Origin` header matches the host.
-- Signup is open to anyone and limited to 5 attempts per IP per 15 minutes.
-- Usernames are unique and case-insensitive. Passwords need 6+ characters and are stored as bcrypt hashes.
-- Login locks for 15 minutes after 5 failures, per IP and username.
-- Uploaded HTML runs in `<iframe sandbox="allow-scripts ...">` without `allow-same-origin`.
-  It cannot read the app's cookies, storage or API.
-- Markdown is sanitized and raw HTML in it is not rendered.
-
-Known limits:
-
-- Sessions last 30 days and cannot be revoked one by one.
-  Changing `SESSION_SECRET` logs everyone out.
-- Artifacts that use `localStorage` or Claude-only APIs will not fully work inside the sandbox.
-- Markdown images with local paths do not show, because only the `.md` file is stored.
-
 ## Quick view
 
 Quick view opens a `.md` or `.html` file without an account.
